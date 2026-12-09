@@ -19,5 +19,15 @@ resource "azurerm_container_app_environment_certificate" "container_app_environm
       key_vault_secret_id = certificate_key_vault.value.key_vault_secret_id
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

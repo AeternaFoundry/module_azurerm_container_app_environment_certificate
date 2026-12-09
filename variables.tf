@@ -7,12 +7,17 @@ Required:
 Optional:
     - certificate_blob_base64
     - certificate_password
-    - certificate_password_key_vault_id (alternative to certificate_password - read from Key Vault instead)
-    - certificate_password_key_vault_secret_name (alternative to certificate_password - read from Key Vault instead)
+    - certificate_password_key_vault_id (with certificate_password_key_vault_secret_name, reads certificate_password from Key Vault instead)
+    - certificate_password_key_vault_secret_name (with certificate_password_key_vault_id, reads certificate_password from Key Vault instead)
     - tags
     - certificate_key_vault (block):
         - identity (optional)
         - key_vault_secret_id (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -27,6 +32,29 @@ EOT
       identity            = optional(string)
       key_vault_secret_id = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_certificates : (
+        v.certificate_blob_base64 == null || (can(base64decode(v.certificate_blob_base64)))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_certificates : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
