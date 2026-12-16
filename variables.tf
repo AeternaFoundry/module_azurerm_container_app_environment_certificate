@@ -42,10 +42,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environment_certificates : (
+        (v.certificate_password_key_vault_id == null) == (v.certificate_password_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both certificate_password_key_vault_id and certificate_password_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_certificates : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.container_app_environment_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_certificates : (
         v.certificate_blob_base64 == null || (can(base64decode(v.certificate_blob_base64)))
       )
     ])
     error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_certificates : (
+        v.certificate_key_vault == null || (v.certificate_key_vault.identity == null || ((contains(["System"], v.certificate_key_vault.identity)) || (can(regex("^(/[^/]+/[^/]+)+$", v.certificate_key_vault.identity)))))
+      )
+    ])
+    error_message = "any of: must be one of: \"System\"; must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -55,6 +79,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
